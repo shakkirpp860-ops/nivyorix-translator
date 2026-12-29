@@ -1,0 +1,6 @@
+{
+  "name": "Nivyorix Live Voice Translator",
+  "description": "Online-only, mobile-friendly 10-language live voice translator for clinics, shops, and businesses with license management and client onboarding.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
