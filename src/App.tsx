@@ -1,10 +1,9 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, WifiOff, RefreshCw } from "lucide-react";
 import { LicenseGate } from "./components/LicenseGate";
 import { RenewalScreen } from "./components/RenewalScreen";
 import { TranslatorWorkspace } from "./components/TranslatorWorkspace";
 import { AdminPanel } from "./components/AdminPanel";
-import { OfflineLockOverlay } from "./components/OfflineLockOverlay";
 import type { ActiveLicense } from "./types";
 import { stopSpeaking } from "./lib/speech";
 
@@ -36,8 +35,12 @@ export default function App() {
       if (!targetKey) {
         if (!silent) setCheckingConnection(true);
         try {
-          const healthRes = await fetch("/api/health", { cache: "no-store" });
-          setIsOnline(healthRes.ok);
+          if (typeof navigator !== "undefined" && !navigator.onLine) {
+            setIsOnline(false);
+          } else {
+            const healthRes = await fetch("/api/health", { cache: "no-store" });
+            setIsOnline(healthRes.ok);
+          }
         } catch {
           setIsOnline(false);
         } finally {
@@ -90,12 +93,10 @@ export default function App() {
     []
   );
 
-  // Initial online + license verification check
   useEffect(() => {
     void verifyStoredOrCurrentLicense();
   }, [verifyStoredOrCurrentLicense]);
 
-  // Listen to browser online/offline transitions
   useEffect(() => {
     const handleOnline = () => {
       setIsOnline(true);
@@ -119,7 +120,6 @@ export default function App() {
     };
   }, [verifyStoredOrCurrentLicense]);
 
-  // Periodic live subscription status check every 12 seconds
   useEffect(() => {
     const interval = window.setInterval(() => {
       if (navigator.onLine) {
@@ -174,7 +174,7 @@ export default function App() {
       <div className="min-h-screen flex flex-col items-center justify-center bg-[#f4f7fb] gap-3 px-4">
         <Loader2 className="w-7 h-7 animate-spin text-medical-600" />
         <p className="text-sm font-semibold text-slate-600">
-          Verifying connection and subscription status...
+          Loading AI Translator...
         </p>
       </div>
     );
@@ -182,6 +182,24 @@ export default function App() {
 
   return (
     <>
+      {!isOnline && (
+        <div className="bg-amber-500 text-white px-4 py-2 text-xs font-medium flex items-center justify-between gap-2 sticky top-0 z-50 shadow-sm">
+          <div className="flex items-center gap-2">
+            <WifiOff className="w-4 h-4 shrink-0" />
+            <span>Offline Preview Mode — Connect internet for live AI voice & license features.</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => void verifyStoredOrCurrentLicense()}
+            disabled={checkingConnection}
+            className="bg-white/20 hover:bg-white/30 px-2.5 py-1 rounded text-xs font-semibold flex items-center gap-1 shrink-0"
+          >
+            <RefreshCw className={`w-3 h-3 ${checkingConnection ? "animate-spin" : ""}`} />
+            Retry
+          </button>
+        </div>
+      )}
+
       {!license ? (
         <LicenseGate
           onVerified={handleVerified}
@@ -217,13 +235,6 @@ export default function App() {
         onClose={() => setAdminOpen(false)}
         onLicenseMutated={() => void verifyStoredOrCurrentLicense(undefined, true)}
       />
-
-      {!isOnline && (
-        <OfflineLockOverlay
-          checking={checkingConnection}
-          onRetry={() => void verifyStoredOrCurrentLicense()}
-        />
-      )}
     </>
   );
 }
