@@ -25,7 +25,8 @@ export default defineConfig(() => {
         manifest: {
           id: '/',
           name: 'Nivyorix Live Voice Translator',
-          short_name: 'Nivyorix AI',
+          short_name: 'AI Translator',
+
           description:
             'Online-only, mobile-friendly 10-language live voice translator for clinics, shops, and businesses.',
           theme_color: '#0284c7',
